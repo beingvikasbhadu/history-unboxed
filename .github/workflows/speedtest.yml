@@ -1,0 +1,25 @@
+name: render-speedtest
+# How fast does GitHub (no GPU) render the Archive Light Table picture? Renders 20 frames of Episode 1 and prints the time per frame.
+on: {workflow_dispatch: {inputs: {angle: {description: "LEMO_ANGLE (swiftshader / default / gl / vulkan)", default: "swiftshader"}}}}
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - name: library (pinned, see LIBRARY.md)
+        run: |
+          git clone -q --filter=blob:none https://github.com/lemomo-ai/lemo-opuscar.git ../lemo-opuscar
+          cd ../lemo-opuscar && git checkout -q 439b98af && npm install --no-audit --no-fund
+          node node_modules/playwright-core/cli.js install --with-deps chromium-headless-shell
+      - name: render 20 frames
+        env: {LEMO_ANGLE: "${{ inputs.angle }}"}
+        run: |
+          cd ../lemo-opuscar
+          nproc; free -g | head -2
+          time node core/render/still.mjs "$GITHUB_WORKSPACE/episodes/emu-war" --range 50:51.9:0.1 --size 1080x1920 --out /tmp/st
+          time node core/render/still.mjs "$GITHUB_WORKSPACE/episodes/emu-war" --range 8:9.9:0.1 --size 1080x1920 --out /tmp/st2
+      - uses: actions/upload-artifact@v4
+        with: {name: stills, path: /tmp/st, retention-days: 3}
