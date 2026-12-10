@@ -80,7 +80,7 @@ def main(D):
         s = shot_of.get(m['line'])
         end_shot = (s['t1'] if s else (S[ids[m['line'] + 1]] if m['line'] + 1 < n else pull + 2.0)) - 0.25
         if m['type'] == 'quote': m['t1'] = round(max(E[ids[m['line']]] + 0.7, m['t0'] + m['need']), 3)
-        elif m['type'] == 'stamp': m['t1'] = round(min(end_shot, m['t0'] + max(m['need'], 2.0)), 3)
+        elif m['type'] == 'stamp': m['t1'] = round(m['t0'] + max(m['need'], 2.0), 3)        # a stamp is screen-anchored: it may stay into the glide
         else:
             m['t1'] = round(max(m['t0'] + m['need'], min(end_shot, m['t0'] + m['need'] + 2.5)), 3)
             order = ['L', 'R', 'L2'] if m['type'] == 'reading' else ['L2', 'L', 'R']
