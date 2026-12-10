@@ -1,0 +1,38 @@
+name: kick
+# The one trigger. cron-job.org calls this (GitHub's own schedule below is only a backup: it drops runs under load).
+# It acts only inside these IST windows, once per window per day (runs are named, so extra pings do nothing):
+#   00:00-02:59  start the factory for today            08:00-09:20  post the 09:00 reel     10:00-11:20  post the 11:00 reel
+#   17:00-18:20  post the 18:00 reel                      20:00-21:20  post the 21:00 reel
+# Nothing happens unless the repo variable AUTOPOST is "true".
+on:
+  schedule:
+    - cron: "40 18 * * *"   # 00:10 IST
+    - cron: "45 2 * * *"    # 08:15 IST
+    - cron: "45 4 * * *"    # 10:15 IST
+    - cron: "45 11 * * *"   # 17:15 IST
+    - cron: "45 14 * * *"   # 20:15 IST
+  workflow_dispatch:
+permissions: {actions: write, contents: read}
+concurrency: {group: kick, cancel-in-progress: false}
+jobs:
+  kick:
+    if: vars.AUTOPOST == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GH_REPO: "${{ github.repository }}"}
+    steps:
+      - run: |
+          hm=$((10#$(TZ=Asia/Kolkata date +%H%M))); d=$(TZ=Asia/Kolkata date +%F); since=$(date -u -d "$(TZ=Asia/Kolkata date +%F) 00:00 +0530" +%Y-%m-%dT%H:%M:%SZ)
+          started() { gh run list -w "$1" --created ">=$since" -L 60 --json displayTitle,conclusion --jq "[.[] | select(.conclusion != \"cancelled\" and .displayTitle == \"$2\")] | length"; }
+          if [ $hm -lt 300 ]; then
+            [ "$(started factory "factory $d")" -gt 0 ] && { echo "factory already started for $d"; exit 0; }
+            gh workflow run factory.yml -f date=$d && echo "factory started for $d"; exit 0
+          fi
+          slot=""
+          if   [ $hm -ge 800 ]  && [ $hm -le 920 ];  then slot="09:00"
+          elif [ $hm -ge 1000 ] && [ $hm -le 1120 ]; then slot="11:00"
+          elif [ $hm -ge 1700 ] && [ $hm -le 1820 ]; then slot="18:00"
+          elif [ $hm -ge 2000 ] && [ $hm -le 2120 ]; then slot="21:00"
+          else echo "IST $hm is outside the windows: nothing to do"; exit 0; fi
+          [ "$(started post "post slot $slot")" -gt 0 ] && { echo "slot $slot already handled today"; exit 0; }
+          gh workflow run post.yml -f slot=$slot -f date=$d && echo "posting run started for $slot"

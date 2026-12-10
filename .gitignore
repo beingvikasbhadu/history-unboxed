@@ -6,3 +6,14 @@
 *.tmp.wav
 *.log
 .env
+# generated per episode (the factory commits only the small text files; the Emu War episode's files are tracked as the v1 example)
+episodes/*/assets/
+episodes/*/voices/
+episodes/*/fonts/
+episodes/*/index.html
+episodes/*/film.js
+episodes/*/episode.js
+episodes/*/events.json
+episodes/*/candidates.json
+episodes/*/article.json
+build_result.json

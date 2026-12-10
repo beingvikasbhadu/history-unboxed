@@ -1,0 +1,44 @@
+name: post
+# Posts one queued reel to Instagram and Facebook at the exact slot second. Started by kick.yml ~50 min before each slot (or by hand).
+run-name: "post slot ${{ inputs.slot || 'manual' }}"
+on:
+  workflow_dispatch:
+    inputs:
+      slot: {description: "slot HH:MM IST (09:00, 11:00, 18:00, 21:00)", required: true}
+      date: {description: "YYYY-MM-DD IST (blank = today)", required: false, default: ""}
+      post_now: {description: "post right away instead of waiting for the slot", type: boolean, default: false}
+permissions: {contents: write}
+concurrency: {group: "post-${{ inputs.slot }}", cancel-in-progress: false}
+jobs:
+  post:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    env:
+      PYTHONIOENCODING: utf-8
+      COMPOSIO_API_KEY: ${{ secrets.COMPOSIO_API_KEY }}
+      COMPOSIO_IG_ACCOUNT: ${{ vars.COMPOSIO_IG_ACCOUNT }}
+      IG_USER_ID: ${{ vars.IG_USER_ID }}
+      FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
+      COMPOSIO_FB_ACCOUNT: ${{ vars.COMPOSIO_FB_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: which reel (waits up to 60 min if the factory is still finishing)
+        id: q
+        run: |
+          d="${{ inputs.date }}"; [ -z "$d" ] && d=$(TZ=Asia/Kolkata date +%F); echo "date=$d" >> $GITHUB_OUTPUT
+          for i in $(seq 1 13); do git pull -q; python post/queue.py get "$d" "${{ inputs.slot }}" && exit 0; echo "not queued yet, waiting"; sleep 300; done
+          echo "no reel queued for $d ${{ inputs.slot }}"; exit 1
+      - name: the exact go-live time
+        id: slot
+        env: {POST_NOW: "${{ inputs.post_now }}", SLOT: "${{ inputs.slot }}"}
+        run: python post/wait_slot.py
+      - name: post to Instagram + Facebook
+        env: {POST_AT: "${{ steps.slot.outputs.at }}"}
+        run: |
+          cd post
+          rc=0; python post_reel.py ../episodes/${{ steps.q.outputs.id }} "${{ steps.q.outputs.url }}" || rc=$?
+          cd ..; python post/queue.py done ${{ steps.q.outputs.date }} ${{ inputs.slot }} $([ $rc = 0 ] && echo posted || echo FAILED)
+          git config user.name reel-bot && git config user.email reel-bot@users.noreply.github.com
+          git add queue.json episodes/*/posted.json && git commit -m "posted: ${{ steps.q.outputs.id }} (${{ inputs.slot }})" && (git pull --rebase -q; git push -q) || true
+          exit $rc

@@ -1,0 +1,84 @@
+name: factory
+# Builds one day's four reels overnight, one GitHub machine per slot, then puts the videos on GitHub Pages and files them in queue.json.
+# Started by kick.yml around 00:10 IST (or by hand). Format v1 (VERSIONS.md); FORMAT_VERSION picks the engine version (default v1).
+run-name: "factory ${{ inputs.date || 'today' }}"
+on:
+  workflow_dispatch:
+    inputs:
+      date: {description: "day the reels are for, YYYY-MM-DD IST (blank = today)", required: false, default: ""}
+      topics: {description: "force topics for the slots in order, comma separated (blank = next in backlog)", required: false, default: ""}
+      fps: {description: "frames per second", required: false, default: "60"}
+permissions: {contents: write}
+concurrency: {group: factory, cancel-in-progress: false}
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs: {matrix: "${{ steps.p.outputs.matrix }}", date: "${{ steps.p.outputs.date }}", count: "${{ steps.p.outputs.count }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: python post/pick.py ${{ inputs.date }} ${{ inputs.topics && format('--topics {0}', inputs.topics) || '' }}
+  build:
+    needs: pick
+    if: needs.pick.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy: {fail-fast: false, matrix: "${{ fromJSON(needs.pick.outputs.matrix) }}"}
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      LEMO_ANGLE: swiftshader
+      LIB: ${{ github.workspace }}/../lemo-opuscar
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ vars.FORMAT_VERSION || 'main' }}"}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - run: pip install -r requirements.txt
+      - name: ffmpeg 7
+        run: |
+          curl -sL https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n7.1-latest-linux64-gpl-7.1.tar.xz | tar xJ -C /tmp
+          echo "$(ls -d /tmp/ffmpeg-n7.1*/bin)" >> $GITHUB_PATH
+      - name: film library (pinned, LIBRARY.md)
+        run: |
+          git clone -q --filter=blob:none https://github.com/lemomo-ai/lemo-opuscar.git "$LIB"
+          cd "$LIB" && git checkout -q 439b98af && npm install --no-audit --no-fund
+          node node_modules/playwright-core/cli.js install --with-deps chromium-headless-shell
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: whisper-small-v1}
+      - name: build the ${{ matrix.slot }} reel
+        run: ffmpeg -version | head -1 && python post/factory_build.py "${{ matrix.slot }}" "${{ matrix.topics }}" --fps ${{ inputs.fps || '60' }} --workers 3
+      - name: keep the result for the publish job
+        if: always()
+        run: |
+          mkdir -p /tmp/res && cp build_result.json "/tmp/res/result.json" || echo '{"slot":"${{ matrix.slot }}","error":"no result"}' > /tmp/res/result.json
+          id=$(python -c "import json;print(json.load(open('/tmp/res/result.json')).get('id',''))")
+          if [ -n "$id" ]; then mkdir -p /tmp/res/ep && cd episodes/$id && cp -r reel_post.mp4 poster.jpg post.json script.json items.json FACTS.md CREDITS subtitles_hinglish.srt /tmp/res/ep/; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "reel-${{ strategy.job-index }}", path: /tmp/res, retention-days: 7}
+  publish:
+    needs: [pick, build]
+    if: always() && needs.pick.outputs.count != '0'
+    runs-on: ubuntu-latest
+    env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", PYTHONIOENCODING: utf-8}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: /tmp/reels}
+      - name: put the videos on GitHub Pages, file them in the queue
+        run: |
+          eps=""; res=""
+          for d in /tmp/reels/*/; do
+            res="$res $d/result.json"
+            id=$(python -c "import json;print(json.load(open('$d/result.json')).get('id',''))")
+            if [ -n "$id" ]; then mkdir -p episodes/$id && cp -r $d/ep/. episodes/$id/ && eps="$eps episodes/$id"; fi
+          done
+          if [ -n "$eps" ]; then python post/publish_media.py $eps; fi
+          python post/queue.py add ${{ needs.pick.outputs.date }} $res
+          git config user.name reel-bot && git config user.email reel-bot@users.noreply.github.com
+          git add queue.json used.json episodes/*/post.json episodes/*/script.json episodes/*/items.json episodes/*/FACTS.md episodes/*/CREDITS episodes/*/subtitles_hinglish.srt episodes/*/poster.jpg 2>/dev/null || true
+          git commit -m "factory: reels for ${{ needs.pick.outputs.date }}" || true
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
