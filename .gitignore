@@ -1,0 +1,8 @@
+# renders and scratch: the final videos of each version live in GitHub Releases (git can't hold files over 100 MB)
+*.mp4
+**/out/
+**/stills/
+**/__pycache__/
+*.tmp.wav
+*.log
+.env

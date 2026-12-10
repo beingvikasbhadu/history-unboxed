@@ -1,0 +1,37 @@
+THE EMU WAR (1932) — third-party material in this film
+
+ARCHIVE OBJECTS (all public domain; via Wikimedia Commons)
+- Elizabeth Gould, "Emu and chicks" (Dromaius novaehollandiae), lithograph from John Gould, The Birds of Australia, 1848.
+  State Library of New South Wales, SAFE/LF8/G SET. https://commons.wikimedia.org/wiki/File:John_Gould_Emu.jpg
+- Townsite of Campion, location plan, 1929. Government of Western Australia, Department of Lands and Surveys; State Library of Western Australia.
+  https://commons.wikimedia.org/wiki/File:Townsite_of_Campion,_1929.png
+- "Fallow caused by emus", 1932. Pickering Brook Heritage. https://commons.wikimedia.org/wiki/File:Fallow_caused_by_emus.jpg
+- Sir George Pearce, c. 1915, unknown photographer. https://commons.wikimedia.org/wiki/File:Sir_George_Pearce.jpg
+- Lewis gun crew during the Emu War, Nov–Dec 1932. Wazee Digital. https://commons.wikimedia.org/wiki/File:Lewis_Gun_during_Emu_War.jpg
+- Australian soldiers resting during the Emu War (at a dam), Nov–Dec 1932. Pickering Brook Heritage.
+  https://commons.wikimedia.org/wiki/File:Australian_soldiers_resting_during_Emu_War.jpg
+- Sergeant McMurray and Gunner J. O'Halloran with a Lewis machine gun, Nov–Dec 1932. Pickering Brook Heritage (PD-AustraliaGov).
+  https://commons.wikimedia.org/wiki/File:Sargent_McMurray_and_J._O%27Hallroan_Emu_War.jpg
+- Emus coming to drink, Nov–Dec 1932. Pickering Brook Heritage. https://commons.wikimedia.org/wiki/File:Emus_coming_to_drink_Emu_War.jpg
+- Joseph Lyons, seated, 23 Feb 1931. Fairfax; National Library of Australia. https://commons.wikimedia.org/wiki/File:Joseph_Lyons_seated.jpg
+- A man holding an emu killed by the soldiers. The Land, 25 Nov 1932. https://commons.wikimedia.org/wiki/File:Deceased_emu_during_Emu_War.jpg
+The small 1932 prints were levelled (black and white points) and resampled 2× (Lanczos); nothing in them is drawn or generated.
+
+MUSIC (CC BY 3.0 — this credit must go with the published film, e.g. in the post caption)
+- "Investigations" — Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 3.0. https://creativecommons.org/licenses/by/3.0/
+  Source: https://commons.wikimedia.org/wiki/File:Investigations_(ISRC_USUAN1100646).mp3
+- "Waterford" — Kevin MacLeod (incompetech.com). Licensed under Creative Commons: By Attribution 3.0. https://creativecommons.org/licenses/by/3.0/
+  Source: https://commons.wikimedia.org/wiki/File:MacLeod,_Kevin_-_Waterford.ogg
+The film uses cut and faded excerpts of both recordings.
+
+VOICE
+- Narration: Google Gemini text-to-speech (gemini-3.1-flash-tts-preview, voice "Fenrir"), from the script in lines.json. Synthetic voice.
+
+FONTS (SIL Open Font License 1.1; licence texts in fonts/)
+- IBM Plex Mono — IBM. Inter — Rasmus Andersson. Libre Caslon Text — Impallari Type.
+
+SOUND EFFECTS
+- Synthesised in code (mix.py, with the library's core/audio/sfx.py). No recordings.
+
+FACTS
+- Sources for every claim: FACTS.md.
